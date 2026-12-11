@@ -15,9 +15,9 @@
 :root{--bg:#fff;--ink:#14140f;--ink2:#55544e;--mute:#85837b;--line:#e3e1da;--chip:#f0eee8;--acc:#1c5cab}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 28px}
+.wrap{max-width:1240px;margin:0 auto;padding:12px 14px 14px}
 h1{font:600 clamp(25px,4vw,38px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px}
-.sub{color:var(--ink2);margin:0 0 16px;max-width:75ch}
+.sub{color:var(--ink2);margin:0 0 10px;max-width:75ch}
 .num,td.n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
 </style>
@@ -25,7 +25,7 @@ button,select,input{font:inherit;color:inherit}
 <body>
 <div class="wrap">
 <style>
-.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;padding:12px 0;border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;padding:8px 0;border-top:1px solid var(--line)}
 .f{display:flex;flex-direction:column;gap:4px}
 .f>span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
 .seg{display:inline-flex;background:var(--chip);border-radius:8px;padding:3px}
@@ -37,16 +37,22 @@ select,input[type=search]{border:1px solid var(--line);background:#fff;border-ra
 #sug{position:absolute;z-index:5;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0002;display:none}
 #sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;cursor:pointer}
 #sug button:hover,#sug button:focus{background:var(--chip)}
-.explain{color:var(--ink2);font-size:13.5px;margin:0 0 10px;min-height:2.9em}
-@media(max-width:640px){.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.explain{color:var(--ink2);font-size:13px;margin:0 0 6px}
+@media(max-width:640px){.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.bar .f>span{display:none}
 .bar .f:nth-child(1),.bar .f:nth-child(4),.bar .f.search{grid-column:1/-1}
-.seg{display:flex}.seg button{flex:1;padding:9px 6px}
-select,input[type=search]{width:100%;font-size:16px;height:42px}}
+.seg{display:flex}.seg button{flex:1;padding:6px}
+.bar .f.search{grid-column:1/-1}
+select,input[type=search]{width:100%;font-size:16px;height:38px;padding:6px 8px}
+.explain{font-size:12.5px;line-height:1.35}
+#leg{font-size:11.5px;gap:2px 10px}#leg i{width:11px;height:11px}
+.hint{display:none}
+summary{padding:9px 0;font-size:14px}}
 </style>
 <style>
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
-header .logo{width:176px;height:auto;flex:none}
-@media(max-width:640px){header{flex-direction:column-reverse;gap:10px}header .logo{width:140px}}
+header .logo{width:150px;height:auto;flex:none}
+@media(max-width:640px){header{gap:10px;align-items:center}header .logo{width:96px}header h1{font-size:23px}header .sub{display:none}header{margin-bottom:8px}}
 </style>
 <header>
 <div>
@@ -57,18 +63,18 @@ header .logo{width:176px;height:auto;flex:none}
 </header>
 <div class="bar">
 <div class="f"><span>Pericolo</span><div class="seg" id="haz"><button data-v="a" aria-pressed="true">Alluvioni</button><button data-v="f" aria-pressed="false">Frane</button></div></div>
-<div class="f"><span id="scl">Probabilità</span><select id="sc"></select></div>
-<div class="f"><span>Cosa è esposto</span><select id="ind"></select></div>
+<div class="f"><span id="scl">Probabilità</span><select id="sc" aria-label="Probabilità o pericolosità"></select></div>
+<div class="f"><span>Cosa è esposto</span><select id="ind" aria-label="Cosa è esposto"></select></div>
 <div class="f"><span>Dettaglio</span><div class="seg" id="lev"><button data-v="c" aria-pressed="true">Comuni</button><button data-v="p" aria-pressed="false">Province</button><button data-v="r" aria-pressed="false">Regioni</button></div></div>
-<div class="f search"><span>Cerca</span><input type="search" id="q" placeholder="Il tuo comune, provincia o regione" autocomplete="off"><div id="sug"></div></div>
+<div class="f search"><span>Cerca</span><input type="search" id="q" placeholder="Il tuo comune, provincia o regione" aria-label="Cerca" autocomplete="off"><div id="sug"></div></div>
 </div>
 <p class="explain" id="exp"></p>
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;align-items:start}
 @media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
 .mapbox{position:relative}
-#map{display:block;width:100%;height:760px;touch-action:pan-y;cursor:pointer}
-@media(max-width:880px){#map{height:clamp(370px,118vw,720px)}}
+#map{display:block;width:100%;height:620px;touch-action:pan-y;cursor:pointer}
+@media(max-width:880px){#map{height:clamp(340px,108vw,540px)}}
 #map.z{touch-action:none;cursor:grab}
 .zoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px}
 .zoom button{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:18px}
@@ -95,10 +101,10 @@ header .logo{width:176px;height:auto;flex:none}
 </div>
 <aside>
 <style>
-.card{border-top:2px solid var(--ink);padding:10px 0 18px}
+.card{border-top:2px solid var(--ink);padding:8px 0 6px}
 .card h2{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0}
 .card .k{color:var(--mute);font-size:12.5px;margin-bottom:8px}
-.big{font:500 40px/1.1 "IBM Plex Mono",monospace;margin-top:6px}
+.big{font:500 34px/1.1 "IBM Plex Mono",monospace;margin-top:6px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{font-weight:400;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);text-align:right;padding:6px 0 4px}
 th:first-child{text-align:left}
@@ -107,7 +113,10 @@ td.n{text-align:right;white-space:nowrap;padding-left:10px}
 td small{display:block;color:var(--mute);font-size:11.5px}
 #top tbody tr{cursor:pointer}
 #top tbody tr:hover{background:var(--chip)}
-#top h2{font-size:18px;margin-bottom:6px}
+#top h2{font-size:17px;display:inline}
+#top .seg{margin-top:4px}
+.more>summary{padding:8px 0;font-size:14px}
+.more>table{margin-bottom:6px}
 </style>
 <div class="card" id="det"></div>
 <div class="card" id="top"></div>
@@ -203,6 +212,7 @@ function focus(l,id){S.l=l;S.sel={l,id};press('lev',l);const f=geo[l].find(f=>f.
  const k=Math.max(1,Math.min(14,.45*Math.min(W/((b[2]-b[0])*base.k),H/((b[3]-b[1])*base.k))));
  view={k,x:W/2-(((b[0]+b[2])/2)*base.k+base.x)*k,y:H/2-(((b[1]+b[3])/2)*base.k+base.y)*k};clamp();render()}
 /* panels */
+let openDet=matchMedia('(min-width:881px)').matches,openTop=false;
 function detail(){
  const s=S.sel,name=s?D[s.l][s.id][0]:'Italia',v=s?D[s.l][s.id][2]:D.it,x=val(v),it=val(D.it),sc=SC[S.h].find(a=>a[0]===S.s)[1];
  let h=`<h2>${esc(name)}</h2><div class="k">${s?esc(where(s.l,s.id)):'Totale nazionale'} · ${S.h==='a'?'alluvioni':'frane'}, ${esc(sc.toLowerCase().replace(/p(?=\d)/g,'P').replace('pai','PAI'))}</div>`;
@@ -210,16 +220,18 @@ function detail(){
  if(s&&x.p!=null)h+=`<div class="k">Italia: <span class="num">${pf(it.p)}</span></div>`;
  if(!s&&S.h==='a'&&S.s==='0')h+=`<div class="k">Totale parziale: mancano le Marche e la provincia di Bolzano.</div>`;
  const al=S.h==='a'?S.s:'1',fr=S.h==='f'?S.s:'3';
- h+=`<table><thead><tr><th>Esposto</th><th>Alluvioni P${3-al}</th><th>Frane ${fr==='3'?'P3+P4':'tutte'}</th></tr></thead><tbody>`;
+ h+=`<details class="more" id="dm"${openDet?' open':''}><summary>Tutti i dati</summary><table><thead><tr><th>Esposto</th><th>Alluvioni P${3-al}</th><th>Frane ${fr==='3'?'P3+P4':'tutte'}</th></tr></thead><tbody>`;
  IND.forEach((d,i)=>{const a=val(v,i,'a',al),f=val(v,i,'f',fr);h+=`<tr><td>${d[1].replace(' (unità locali)','')}</td>${[a,f].map(z=>`<td class="n">${pf(z.p)}<small>${vf(z.n,i)}${i===5&&z.n!=null?' km²':''}</small></td>`).join('')}</tr>`});
- $('det').innerHTML=h+'</tbody></table>';
+ $('det').innerHTML=h+'</tbody></table></details>';
+ $('dm').querySelector('summary').onclick=()=>{openDet=!$('dm').open};
 }
 let order='p';
 function top10(){
  const all=Object.entries(D[S.l]).map(([id,d])=>({id:+id,d,v:val(d[2])})).filter(z=>z.v.n>0);
  all.sort((a,b)=>order==='p'?b.v.p-a.v.p||b.v.n-a.v.n:b.v.n-a.v.n);
  const miss=S.h==='a'&&S.s==='0';
- $('top').innerHTML=`<h2>${S.l==='c'?'I primi dieci comuni':'Le prime dieci '+LV[S.l][1]}</h2><div class="seg" id="ord"><button data-v="p" aria-pressed="${order==='p'}">In percentuale</button><button data-v="n" aria-pressed="${order==='n'}">In valore assoluto</button></div><table><thead><tr><th>${LV[S.l][0]}</th><th>quota</th><th>${IND[S.i][2]}</th></tr></thead><tbody>${all.slice(0,10).map((z,n)=>`<tr data-id="${z.id}" tabindex="0"><td>${n+1}. ${esc(z.d[0])}${S.l==='c'?`<small>${esc(D.p[z.d[1]][0])}</small>`:''}</td><td class="n">${pf(z.v.p)}</td><td class="n">${vf(z.v.n,S.i)}</td></tr>`).join('')}</tbody></table>${miss?'<div class="k">Esclusi i territori senza dato (Marche, Bolzano).</div>':''}`;
+ $('top').innerHTML=`<details class="more" id="tm"${openTop?' open':''}><summary><h2>${S.l==='c'?'I primi dieci comuni':'Le prime dieci '+LV[S.l][1]}</h2></summary><div class="seg" id="ord"><button data-v="p" aria-pressed="${order==='p'}">In percentuale</button><button data-v="n" aria-pressed="${order==='n'}">In valore assoluto</button></div><table><thead><tr><th>${LV[S.l][0]}</th><th>quota</th><th>${IND[S.i][2]}</th></tr></thead><tbody>${all.slice(0,10).map((z,n)=>`<tr data-id="${z.id}" tabindex="0"><td>${n+1}. ${esc(z.d[0])}${S.l==='c'?`<small>${esc(D.p[z.d[1]][0])}</small>`:''}</td><td class="n">${pf(z.v.p)}</td><td class="n">${vf(z.v.n,S.i)}</td></tr>`).join('')}</tbody></table>${miss?'<div class="k">Esclusi i territori senza dato (Marche, Bolzano).</div>':''}</details>`;
+ $('tm').querySelector('summary').onclick=()=>{openTop=!$('tm').open};
  $('ord').onclick=e=>{if(e.target.dataset.v){order=e.target.dataset.v;top10()}};
  $('top').querySelectorAll('tr[data-id]').forEach(tr=>{tr.onclick=()=>{focus(S.l,+tr.dataset.id);cv.scrollIntoView({block:'nearest',behavior:'smooth'})};tr.onkeydown=e=>{if(e.key==='Enter')tr.onclick()}});
 }
@@ -232,7 +244,7 @@ function render(){
 function peek(){const s=S.sel,box=$('peek');box.classList.toggle('on',!!s);if(!s){box.innerHTML='';return}
  const d=D[s.l][s.id],v=val(d[2]);
  box.innerHTML=`<div><b>${esc(d[0])}</b><span class="num">${pf(v.p)}</span> ${IND[S.i][3]}</div><button>Scheda ↓</button>`;
- box.querySelector('button').onclick=()=>$('det').scrollIntoView({behavior:'smooth',block:'start'});
+ box.querySelector('button').onclick=()=>(openDet=true,$('dm').open=true,$('det')).scrollIntoView({behavior:'smooth',block:'start'});
 }
 function press(g,v){$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 function fillSc(){$('sc').innerHTML=SC[S.h].map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('sc').value=S.s}
