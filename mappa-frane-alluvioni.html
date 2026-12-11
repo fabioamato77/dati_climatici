@@ -81,6 +81,7 @@ header .logo{width:150px;height:auto;flex:none}
 #leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin-top:8px}
 #leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid #0001}
 #leg .h{font-weight:600;width:100%}
+#leg .warn{width:100%;color:var(--mute)}
 .hint{font-size:12px;color:var(--mute);margin:6px 0 0}
 #tip{position:fixed;pointer-events:none;background:#14140f;color:#fff;border-radius:8px;padding:8px 11px;font-size:13px;display:none;z-index:9;max-width:260px}
 #tip b{display:block}
@@ -97,7 +98,7 @@ header .logo{width:150px;height:auto;flex:none}
 </div>
 <div id="peek" aria-live="polite"></div>
 <div id="leg"></div>
-<p class="hint">Tocca o clicca un territorio per la scheda. Zoom con i pulsanti, con due dita o con Ctrl + rotellina.</p>
+<p class="hint">Tocca o clicca un territorio per la scheda. Zoom con i pulsanti, con due dita o con Ctrl + rotellina. Ingrandendo si vedono le aree a rischio.</p>
 </div>
 <aside>
 <style>
@@ -134,6 +135,7 @@ details[open] summary::after{content:"−"}
 <footer>
 <details><summary>Note: come leggere la mappa</summary>
 <p><b>Come leggere.</b> “Esposto” significa che si trova dentro un’area a pericolosità, non che subirà un danno. Alluvioni e frane non si possono sommare: una stessa persona può essere esposta a entrambe. Gli scenari di alluvione sono inclusi l’uno nell’altro (il P1 comprende il P2, che comprende il P3).</p>
+<p><b>Aree a rischio.</b> Poligoni delle mosaicature ISPRA, semplificati con una tolleranza di circa 8 metri e privati dei frammenti sotto i 300 metri quadrati. Per un indirizzo preciso fanno fede gli elaborati delle Autorità di bacino.</p>
 <p><b>Anni diversi.</b> Alluvioni: mosaicatura ISPRA 2020, popolazione ed edifici del censimento 2011, beni culturali 2019. Frane: mosaicatura ISPRA 2024, popolazione 2021, imprese 2022, beni culturali 2024. I tre comuni nati da fusioni (Setteville, Santa Caterina d’Este, nuovo Sovizzo) sommano i dati dei precedenti.</p>
 </details>
 <details><summary>Fonte: ISPRA, IdroGEO (CC BY 4.0)</summary>
@@ -177,16 +179,50 @@ for(const k of ['c','p','r']){
 const cv=$('map'),cx=cv.getContext('2d');let W,H,base,view={k:1,x:0,y:0},dpr=1,raf=0;
 function size(){dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const k=Math.min(W/(X1-X0),H/(Y1-Y0))*.98;base={k,x:(W-(X0+X1)*k)/2,y:(H-(Y0+Y1)*k)/2};draw()}
 const tf=()=>({k:base.k*view.k,x:base.x*view.k+view.x,y:base.y*view.k+view.y});
+/* aree a rischio: tasselli scaricati solo quando si zooma */
+const DET={at:5,idx:null,asked:false,cells:new Map(),on:false,shown:false};
+const FILL={a:[['a1','#bfdbfb','Bassa (P1)'],['a2','#5a9be8','Media (P2)'],['a3','#134a94','Alta (P3)']],
+ f:[['fa','#b9b6ad','Attenzione (AA)'],['f1','#f9d9c2','Moderata (P1)'],['f2','#f2ad80','Media (P2)'],['f3','#d36a2c','Elevata (P3)'],['f4','#66300f','Molto elevata (P4)']]};
+const regOf=id=>D.p[D.c[id][1]][1];
+const covered=reg=>DET.idx&&DET.idx.regs.has(reg);
+function loadIndex(){if(DET.asked)return;DET.asked=true;
+ fetch('index.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  j.regs=new Set(Object.keys(D.r).map(Number).filter(i=>Object.values(j.regions).some(g=>g.nome.slice(0,6)===D.r[i][0].slice(0,6))));DET.idx=j;draw()}).catch(()=>{})}
+function parse(j,x0,y0,q){const o={};for(const k in j){const p=new Path2D();for(const r of j[k]){let x=0,y=0;for(let n=0;n<r.length;n+=2){x+=r[n];y+=r[n+1];const X=(x0+x*q)/1000,Y=-(y0+y*q)/1000;n?p.lineTo(X,Y):p.moveTo(X,Y)}if(k!=='b')p.closePath()}o[k]=p}return o}
+function visibleCells(t){const I=DET.idx,s=I.cell/1000,out=[];
+ const x1=-t.x/t.k,x2=(W-t.x)/t.k,n1=-(H-t.y)/t.k,n2=t.y/t.k;
+ for(const g of Object.values(I.regions))for(let i=Math.floor(x1/s);i<=Math.floor(x2/s);i++)for(let j=Math.floor(n1/s);j<=Math.floor(n2/s);j++){
+  const c=g.cells[i+'_'+j];if(c)out.push({key:g.file+':'+i+'_'+j,file:g.file,at:c,x0:i*I.cell,y0:j*I.cell})}
+ return out}
+function loadCell(c){DET.cells.set(c.key,null);
+ fetch(c.file,{headers:{Range:`bytes=${c.at[0]}-${c.at[0]+c.at[1]-1}`}}).then(async r=>{
+  if(!r.ok)throw 0;let b=await r.arrayBuffer();if(r.status===200)b=b.slice(c.at[0],c.at[0]+c.at[1]);
+  const j=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  DET.cells.set(c.key,parse(j,c.x0,c.y0,DET.idx.q));draw()}).catch(()=>setTimeout(()=>DET.cells.delete(c.key),4000))}
+function drawDetail(t,cells){
+ for(const c of cells)if(!DET.cells.has(c.key))loadCell(c);
+ const got=cells.map(c=>DET.cells.get(c.key)).filter(Boolean);
+ for(const[k,col]of FILL[S.h]){cx.fillStyle=col;const all=new Path2D();for(const c of got)if(c[k])all.addPath(c[k]);cx.fill(all,'nonzero')}
+ cx.strokeStyle='#14140f8c';cx.lineWidth=.8/t.k;for(const c of got)if(c.b)cx.stroke(c.b);
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.font='600 12px "IBM Plex Sans",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='#fffffff0';cx.fillStyle='#14140f';
+ const used=[];
+ for(const f of geo.c){if(!covered(regOf(f.id)))continue;const b=f.b,x=(b[0]+b[2])/2*t.k+t.x,y=(b[1]+b[3])/2*t.k+t.y;
+  if(x<0||x>W||y<0||y>H)continue;const n=D.c[f.id][0],w=cx.measureText(n).width/2+4;
+  if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<15))continue;used.push([x,y,w]);cx.strokeText(n,x,y);cx.fillText(n,x,y)}}
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
- const t=tf();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
+ const t=tf();if(t.k>=DET.at*.6)loadIndex();
+ const cells=DET.idx&&t.k>=DET.at?visibleCells(t):[];DET.on=cells.length>0;if(DET.on!==DET.shown){DET.shown=DET.on;legend()}
+ cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
  cx.setTransform(t.k*dpr,0,0,t.k*dpr,t.x*dpr,t.y*dpr);cx.lineJoin='round';
- for(const f of geo[S.l]){const c=color(val(D[S.l][f.id][2]).p);cx.fillStyle=c;cx.fill(f.path);
-  cx.strokeStyle=S.l==='c'&&view.k<3?c:'#ffffffb0';cx.lineWidth=.6/t.k;cx.stroke(f.path)}
- if(S.l!=='r'){cx.strokeStyle='#14140f66';cx.lineWidth=.7/t.k;for(const f of geo.r)cx.stroke(f.path)}
+ const lv=DET.on?'c':S.l;
+ for(const f of geo[lv]){const plain=DET.on&&covered(regOf(f.id)),c=plain?'#f3f1ea':DET.on?'#dedcd5':color(val(D[lv][f.id][2]).p);cx.fillStyle=c;cx.fill(f.path);
+  if(DET.on)continue;cx.strokeStyle=lv==='c'&&view.k<3?c:'#ffffffb0';cx.lineWidth=.6/t.k;cx.stroke(f.path)}
+ if(S.l!=='r'&&!DET.on){cx.strokeStyle='#14140f66';cx.lineWidth=.7/t.k;for(const f of geo.r)cx.stroke(f.path)}
+ if(DET.on){drawDetail(t,cells);return}
  if(S.sel&&S.sel.l===S.l){const f=geo[S.l].find(f=>f.id===S.sel.id);cx.strokeStyle='#fff';cx.lineWidth=4.5/t.k;cx.stroke(f.path);cx.strokeStyle='#14140f';cx.lineWidth=2/t.k;cx.stroke(f.path)}
 })}
 function clamp(){const k=view.k;view.x=Math.min(W*.5,Math.max(W*.5-W*k,view.x));view.y=Math.min(H*.5,Math.max(H*.5-H*k,view.y));cv.classList.toggle('z',k>1.01)}
-function zoom(f,px=W/2,py=H/2){const k=Math.min(60,Math.max(1,view.k*f)),r=k/view.k;view={k,x:px-(px-view.x)*r,y:py-(py-view.y)*r};if(k===1)view.x=view.y=0;clamp();draw()}
+function zoom(f,px=W/2,py=H/2){const k=Math.min(Math.max(60,80/base.k),Math.max(1,view.k*f)),r=k/view.k;view={k,x:px-(px-view.x)*r,y:py-(py-view.y)*r};if(k===1)view.x=view.y=0;clamp();draw()}
 function hit(px,py){const t=tf(),x=(px-t.x)/t.k,y=(py-t.y)/t.k;return geo[S.l].find(f=>x>=f.b[0]&&x<=f.b[2]&&y>=f.b[1]&&y<=f.b[3]&&(cx.save(),cx.setTransform(1,0,0,1,0,0),r=cx.isPointInPath(f.path,x,y,'evenodd'),cx.restore(),r))}
 let r;
 const where=(l,id)=>l==='c'?D.p[D.c[id][1]][0]+' · '+D.r[D.p[D.c[id][1]][1]][0]:l==='p'?D.r[D.p[id][1]][0]:'Regione';
@@ -209,7 +245,7 @@ cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.004),...pos(e))},{passive:false});
 $('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('z0').onclick=()=>{view={k:1,x:0,y:0};S.sel=null;clamp();render()};
 function focus(l,id){S.l=l;S.sel={l,id};press('lev',l);const f=geo[l].find(f=>f.id===id),b=f.b;
- const k=Math.max(1,Math.min(14,.45*Math.min(W/((b[2]-b[0])*base.k),H/((b[3]-b[1])*base.k))));
+ const k=Math.max(1,Math.min(l==='r'?14:40/base.k,.45*Math.min(W/((b[2]-b[0])*base.k),H/((b[3]-b[1])*base.k))));
  view={k,x:W/2-(((b[0]+b[2])/2)*base.k+base.x)*k,y:H/2-(((b[1]+b[3])/2)*base.k+base.y)*k};clamp();render()}
 /* panels */
 let openDet=matchMedia('(min-width:881px)').matches,openTop=false;
@@ -235,10 +271,12 @@ function top10(){
  $('ord').onclick=e=>{if(e.target.dataset.v){order=e.target.dataset.v;top10()}};
  $('top').querySelectorAll('tr[data-id]').forEach(tr=>{tr.onclick=()=>{focus(S.l,+tr.dataset.id);cv.scrollIntoView({block:'nearest',behavior:'smooth'})};tr.onkeydown=e=>{if(e.key==='Enter')tr.onclick()}});
 }
+function legend(){const miss=S.h==='a'&&S.s==='0';
+ $('leg').innerHTML=DET.shown?`<span class="h">Aree a pericolosità ${S.h==='a'?'da alluvione':'da frana'}</span>`+FILL[S.h].slice().reverse().map(([,c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')+(S.h==='a'?'<span class="warn">Marche e provincia di Bolzano: lo scenario alto (P3) manca o è incompleto.</span>':'')+'<span class="warn">Confini semplificati: non servono a valutare un singolo edificio.</span>'
+ :`<span class="h">Quota ${IND[S.i][3]} in area a pericolosità</span><span><i style="background:${ZERO}"></i>zero</span>`+RAMP[S.h].map((c,i)=>`<span><i style="background:${c}"></i>${BINL[i]}</span>`).join('')+(miss?`<span><i style="background:${ND}"></i>dato non disponibile</span>`:'')}
 function render(){
  $('exp').textContent=SC[S.h].find(a=>a[0]===S.s)[2];$('scl').textContent=S.h==='a'?'Probabilità':'Pericolosità';
- const miss=S.h==='a'&&S.s==='0';
- $('leg').innerHTML=`<span class="h">Quota ${IND[S.i][3]} in area a pericolosità</span><span><i style="background:${ZERO}"></i>zero</span>`+RAMP[S.h].map((c,i)=>`<span><i style="background:${c}"></i>${BINL[i]}</span>`).join('')+(miss?`<span><i style="background:${ND}"></i>dato non disponibile</span>`:'');
+ legend();
  draw();detail();top10();peek();
 }
 function peek(){const s=S.sel,box=$('peek');box.classList.toggle('on',!!s);if(!s){box.innerHTML='';return}
